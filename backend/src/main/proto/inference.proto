@@ -56,7 +56,7 @@ message MessageRequests {
     int32 requests = 1;
 }
 message Compactions {
-    int32 compaction = 1;
+    int32 compactions = 1;
 }
 message ContextLength {
     int32 context_length = 1;
@@ -66,7 +66,7 @@ message StatsSuccess {
     int32 prompt_tokens = 1;
     int32 completion_tokens = 2;
     int32 requests = 3;
-    int32 compaction = 4;
+    int32 compactions = 4;
     int32 context_length = 5;
 }
 

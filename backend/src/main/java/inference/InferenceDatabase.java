@@ -21,6 +21,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
 
+import io.github.cdimascio.dotenv.Dotenv;
 import io.grpc.Grpc;
 import io.grpc.InsecureServerCredentials;
 import io.grpc.Server;
@@ -28,8 +29,8 @@ import io.grpc.stub.StreamObserver;
 
 public class InferenceDatabase {
    private static final Logger logger = Logger.getLogger(InferenceDatabase.class.getName());
-   private static final String DB_PASSWORD = "inference_platform";
-   private static final String url = "jdbc:postgresql://inference.ct8ig6ycgivp.eu-north-1.rds.amazonaws.com:5432/postgres?sslmode=verify-full&sslrootcert=/home/ubuntu/.ssh/global-bundle.pem";
+   private static String DB_PASSWORD;
+   private static String DB_URL;
 
    private static final int NOT_FOUND = 404;
    private static final int UNAUTHORISED = 401;
@@ -113,7 +114,7 @@ public class InferenceDatabase {
 
       static String updateCompactions = """
                UPDATE statistics
-               SET compaction = compaction + ?
+               SET compactions = compactions + ?
                WHERE id = ?
             """;
 
@@ -130,7 +131,7 @@ public class InferenceDatabase {
          int completionTokens = token.getCompletionTokens();
          int promptTokens = token.getPromptTokens();
 
-         try (Connection conn = DriverManager.getConnection(url, "postgres", DB_PASSWORD)) {
+         try (Connection conn = DriverManager.getConnection(DB_URL, "postgres", DB_PASSWORD)) {
             PreparedStatement updateTokensPs = conn.prepareStatement(updateTokens);
             updateTokensPs.setInt(1, promptTokens);
             updateTokensPs.setInt(2, completionTokens);
@@ -147,7 +148,7 @@ public class InferenceDatabase {
       @Override
       public void updateMessageRequests(inference.UUID id, StreamObserver<Status> responseObserver) {
          UUID uuid = UUID.fromString(id.getUuid());
-         try (Connection conn = DriverManager.getConnection(url, "postgres", DB_PASSWORD)) {
+         try (Connection conn = DriverManager.getConnection(DB_URL, "postgres", DB_PASSWORD)) {
             PreparedStatement updateRequestsPs = conn.prepareStatement(updateRequests);
             updateRequestsPs.setInt(1, 1);
             updateRequestsPs.setObject(2, uuid);
@@ -165,7 +166,7 @@ public class InferenceDatabase {
       public void updateCompactions(inference.UUID id, StreamObserver<Status> responseObserver) {
          UUID uuid = UUID.fromString(id.getUuid());
 
-         try (Connection conn = DriverManager.getConnection(url, "postgres", DB_PASSWORD)) {
+         try (Connection conn = DriverManager.getConnection(DB_URL, "postgres", DB_PASSWORD)) {
             PreparedStatement updateCompactionsPs = conn.prepareStatement(updateCompactions);
             updateCompactionsPs.setInt(1, 1);
             updateCompactionsPs.setObject(2, uuid);
@@ -184,7 +185,7 @@ public class InferenceDatabase {
          UUID id = UUID.fromString(statistic.getId().getUuid());
          int intCtxLength = contextLength.getContextLength();
 
-         try (Connection conn = DriverManager.getConnection(url, "postgres", DB_PASSWORD)) {
+         try (Connection conn = DriverManager.getConnection(DB_URL, "postgres", DB_PASSWORD)) {
             PreparedStatement updateCtxLengthPs = conn.prepareStatement(updateCtxLength);
             updateCtxLengthPs.setInt(1, intCtxLength);
             updateCtxLengthPs.setObject(2, id);
@@ -197,7 +198,7 @@ public class InferenceDatabase {
 
       @Override
       public void getStats(inference.UUID uuid, StreamObserver<StatsResult> responseObserver) {
-         try (Connection conn = DriverManager.getConnection(url, "postgres", DB_PASSWORD)) {
+         try (Connection conn = DriverManager.getConnection(DB_URL, "postgres", DB_PASSWORD)) {
             PreparedStatement statPs = conn.prepareStatement(statQuery);
             statPs.setObject(1, UUID.fromString(uuid.getUuid()));
             ResultSet rs = statPs.executeQuery();
@@ -206,11 +207,11 @@ public class InferenceDatabase {
                int promptTokens = rs.getInt("prompt_tokens");
                int completionTokens = rs.getInt("completion_tokens");
                int requests = rs.getInt("requests");
-               int compaction = rs.getInt("compaction");
+               int compactions = rs.getInt("compactions");
                int contextLength = rs.getInt("context_length");
 
                StatsSuccess success = StatsSuccess.newBuilder()
-                     .setCompaction(compaction)
+                     .setCompactions(compactions)
                      .setCompletionTokens(completionTokens)
                      .setContextLength(contextLength)
                      .setPromptTokens(promptTokens)
@@ -242,7 +243,7 @@ public class InferenceDatabase {
       public void sign(Credentials credentials, StreamObserver<LoginResult> responseObserver) {
          String username = credentials.getUsername();
          String password = credentials.getPassword();
-         try (Connection conn = DriverManager.getConnection(url, "postgres", DB_PASSWORD)) {
+         try (Connection conn = DriverManager.getConnection(DB_URL, "postgres", DB_PASSWORD)) {
             PreparedStatement existencePs = conn.prepareStatement(existenceQuery);
             existencePs.setString(1, username);
 
@@ -285,7 +286,7 @@ public class InferenceDatabase {
          String username = credentials.getUsername();
          String password = credentials.getPassword();
 
-         try (Connection conn = DriverManager.getConnection(url, "postgres", DB_PASSWORD)) {
+         try (Connection conn = DriverManager.getConnection(DB_URL, "postgres", DB_PASSWORD)) {
             PreparedStatement getUserTuplePs = conn.prepareStatement(getUserTuple);
             getUserTuplePs.setString(1, username);
             ResultSet rs = getUserTuplePs.executeQuery();
@@ -320,6 +321,10 @@ public class InferenceDatabase {
 
    public void start() throws IOException, Exception, UnknownHostException {
       int port = 8081;
+      Dotenv dotenv = Dotenv.load();
+
+      DB_PASSWORD = dotenv.get("DB_PASSWORD");
+      DB_URL = dotenv.get("DB_URL");
       ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
       server = Grpc.newServerBuilderForPort(port, InsecureServerCredentials.create())
             .executor(executor)
@@ -328,7 +333,7 @@ public class InferenceDatabase {
             .build()
             .start();
 
-      try (Connection initConn = DriverManager.getConnection(url, "postgres", DB_PASSWORD)) {
+      try (Connection initConn = DriverManager.getConnection(DB_URL, "postgres", DB_PASSWORD)) {
          initialise(initConn);
       }
       logger.info("Server started, listening on " + port);

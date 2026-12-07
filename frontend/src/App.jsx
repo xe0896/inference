@@ -103,6 +103,46 @@ export default function App() {
     const listRef = useRef(null);
     const stickRef = useRef(true);
     const inputRef = useRef(null);
+    // Attached images (UI only for now, not sent to the backend)
+    const [images, setImages] = useState([]);
+    const fileRef = useRef(null);
+    const imagesRef = useRef(images);
+    imagesRef.current = images;
+
+    // Release preview URLs when the app unmounts
+    useEffect(
+        () => () => imagesRef.current.forEach((img) => URL.revokeObjectURL(img.url)),
+        [],
+    );
+
+    function addImages(files) {
+        const picked = [...files].filter((f) => f.type.startsWith("image/"));
+        if (!picked.length) return;
+        setImages((prev) => [
+            ...prev,
+            ...picked.map((file) => ({
+                id: crypto.randomUUID(),
+                name: file.name,
+                url: URL.createObjectURL(file),
+            })),
+        ]);
+    }
+
+    function removeImage(id) {
+        setImages((prev) => {
+            const img = prev.find((i) => i.id === id);
+            if (img) URL.revokeObjectURL(img.url);
+            return prev.filter((i) => i.id !== id);
+        });
+    }
+
+    function onPaste(e) {
+        const files = e.clipboardData?.files;
+        if (files?.length) {
+            e.preventDefault();
+            addImages(files);
+        }
+    }
 
     // Follow the stream only while the user is already at the bottom
     useEffect(() => {
@@ -429,6 +469,36 @@ export default function App() {
                             inputRef.current?.focus();
                     }}
                 >
+                    {images.length > 0 && (
+                        <ul className="attachments">
+                            {images.map((img) => (
+                                <li key={img.id} className="attachment">
+                                    <img src={img.url} alt={img.name} />
+                                    <button
+                                        type="button"
+                                        className="attachment-remove"
+                                        onClick={() => removeImage(img.id)}
+                                        aria-label={`Remove ${img.name}`}
+                                    >
+                                        <svg
+                                            width="10"
+                                            height="10"
+                                            viewBox="0 0 14 14"
+                                            aria-hidden="true"
+                                        >
+                                            <path
+                                                d="M3 3l8 8M11 3l-8 8"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                                strokeLinecap="round"
+                                            />
+                                        </svg>
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+
                     <textarea
                         ref={inputRef}
                         rows={1}
@@ -437,10 +507,44 @@ export default function App() {
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
                         onKeyDown={onKeyDown}
+                        onPaste={onPaste}
                     />
 
                     <div className="composer-bar">
                         <div className="settings">
+                            <input
+                                ref={fileRef}
+                                type="file"
+                                accept="image/*"
+                                multiple
+                                hidden
+                                onChange={(e) => {
+                                    addImages(e.target.files);
+                                    e.target.value = "";
+                                }}
+                            />
+                            <button
+                                type="button"
+                                className="chip attach"
+                                onClick={() => fileRef.current?.click()}
+                                aria-label="Attach image"
+                                title="Attach image"
+                            >
+                                <svg
+                                    width="16"
+                                    height="16"
+                                    viewBox="0 0 16 16"
+                                    aria-hidden="true"
+                                >
+                                    <path
+                                        d="M8 3v10M3 8h10"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="1.6"
+                                        strokeLinecap="round"
+                                    />
+                                </svg>
+                            </button>
                             <button
                                 type="button"
                                 className={`chip ${thinking ? "on" : ""}`}

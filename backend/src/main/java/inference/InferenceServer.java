@@ -156,7 +156,7 @@ public class InferenceServer {
          int currentToken = tokensConversation(messages);
          System.out.println("Current token count: " + currentToken);
 
-         if (currentToken > CONTEXT_LIMIT * 0.6) {
+         if (currentToken > CONTEXT_LIMIT * 0.3) {
             responseObserver
                   .onNext(Response.newBuilder().setChunk(Chunk.newBuilder().setKind(Kind.COMPACT).setText("")).build());
             List<inference.Message> m = messages.getMessageList();

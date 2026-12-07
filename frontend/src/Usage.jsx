@@ -3,8 +3,8 @@ import { useEffect } from "react";
 const fmt = (n) => (n == null ? "—" : Number(n).toLocaleString());
 
 // Backend summarises once the context passes this share of the limit
-export const COMPACT_AT = 0.6;
-// Used until /usage provides context_length (matches backend CONTEXT_LIMIT)
+export const COMPACT_AT = 0.3;
+// Used until /usage provides context_limit (matches backend CONTEXT_LIMIT)
 export const DEFAULT_CONTEXT_LIMIT = 4096;
 
 // Expected /usage response (all fields optional; missing ones show "—"):
@@ -12,8 +12,8 @@ export const DEFAULT_CONTEXT_LIMIT = 4096;
 //   "prompt_tokens": number,      // all-time tokens read by the model
 //   "completion_tokens": number,  // all-time tokens generated
 //   "requests": number,           // all-time messages sent
-//   "compaction": number,         // all-time summarisations
-//   "context_length": number      // model context window
+//   "compactions": number,        // all-time summarisations
+//   "context_limit": number       // model context window
 // }
 export async function fetchUsage() {
     const response = await fetch("/usage", {
@@ -173,7 +173,7 @@ export default function Usage({
                                     usage?.completion_tokens,
                                 ],
                                 ["Tokens read", null, usage?.prompt_tokens],
-                                ["Times summarised", null, usage?.compaction],
+                                ["Times summarised", null, usage?.compactions],
                             ]}
                         />
                     )}

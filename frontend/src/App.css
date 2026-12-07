@@ -432,6 +432,67 @@ button.chip.on {
   margin: 0;
 }
 
+.chip.attach {
+  justify-content: center;
+  width: 30px;
+  padding: 0;
+}
+
+/* Image attachments in the composer */
+
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 4px;
+  list-style: none;
+  cursor: default;
+}
+
+.attachment {
+  position: relative;
+  width: 56px;
+  height: 56px;
+}
+
+.attachment img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 1px solid var(--surface-h);
+  border-radius: 12px;
+}
+
+.attachment-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  color: var(--bg);
+  background: var(--text-h);
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.attachment:hover .attachment-remove,
+.attachment-remove:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .attachment-remove {
+    opacity: 1;
+  }
+}
+
 /* Buttons */
 
 button {

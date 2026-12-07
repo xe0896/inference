@@ -13,6 +13,6 @@ CREATE TABLE IF NOT EXISTS statistics (
     prompt_tokens INTEGER NOT NULL DEFAULT 0,
     completion_tokens INTEGER NOT NULL DEFAULT 0,
     requests INTEGER NOT NULL DEFAULT 0,
-    compaction INTEGER NOT NULL DEFAULT 0,
+    compactions INTEGER NOT NULL DEFAULT 0,
     context_length INTEGER NOT NULL DEFAULT 0
 );

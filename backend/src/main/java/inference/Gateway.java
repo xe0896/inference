@@ -254,14 +254,14 @@ public class Gateway {
                int promptTokens = stats.getPromptTokens();
                int completionTokens = stats.getCompletionTokens();
                int requests = stats.getRequests();
-               int compaction = stats.getCompaction();
+               int compactions = stats.getCompactions();
                int contextLength = stats.getContextLength();
 
                String json = mapper
                      .writeValueAsString(Map.of("prompt_tokens", promptTokens,
                            "completion_tokens", completionTokens,
                            "requests", requests,
-                           "compaction", compaction,
+                           "compactions", compactions,
                            "context_length", contextLength));
 
                res.sendResponseHeader(200);
